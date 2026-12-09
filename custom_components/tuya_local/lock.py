@@ -2,6 +2,7 @@
 Setup for different kinds of Tuya lock devices
 """
 
+import asyncio
 import logging
 from base64 import b64encode
 from secrets import randbelow
@@ -37,6 +38,11 @@ CODE_UNLOCK = 0x01
 CODE_SRC_UNKNOWN = 0x0000
 CODE_SRC_APP = 0x0001
 CODE_SRC_VOICE = 0x0002
+
+# Some locks (eg BLE/Zigbee locks behind a gateway) are slow to process the
+# set key command, and evaluate dps in the order received, so the key is set
+# in a separate message, and the unlock sent after a short delay.
+CODE_SET_DELAY = 1.5
 
 # Reply: status (1 byte), Member ID (2 bytes 1 - 100)
 CODE_REPLY_SUCCESS = 0x00
@@ -187,18 +193,8 @@ class TuyaLocalLock(TuyaLocalEntity, LockEntity):
             _LOGGER.info("%s locking", self._config.config_id)
             await self._lock_dp.async_set_value(self._device, True)
         elif self._code_unlock_dp and self._set_code_dp:
-            code = "%08d" % randbelow(100000000)
-            setting = self.build_code_set_msg(code)
-            msg = self.build_code_unlock_msg(
-                CODE_LOCK, member_id=7, code=code, source=CODE_SRC_UNKNOWN
-            )
             _LOGGER.info("%s locking with random code", self._config.config_id)
-            await self._device.async_set_properties(
-                {
-                    self._set_code_dp.id: setting,
-                    self._code_unlock_dp.id: msg,
-                }
-            )
+            await self._async_random_code_action(CODE_LOCK)
         elif self._code_unlock_dp:
             code = kwargs.get("code")
             if not code:
@@ -213,22 +209,14 @@ class TuyaLocalLock(TuyaLocalEntity, LockEntity):
 
     async def async_unlock(self, **kwargs):
         """Unlock the lock."""
-        if self._lock_dp and not self._lock_dp.readonly:
+        if self._code_unlock_dp and self._set_code_dp:
+            # Preferred over the lock dp, as on many locks that dp
+            # (manual_lock) only performs locking.
+            _LOGGER.info("%s unlocking with random code", self._config.config_id)
+            await self._async_random_code_action(CODE_UNLOCK)
+        elif self._lock_dp and not self._lock_dp.readonly:
             _LOGGER.info("%s unlocking", self._config.config_id)
             await self._lock_dp.async_set_value(self._device, False)
-        elif self._code_unlock_dp and self._set_code_dp:
-            code = "%08d" % randbelow(100000000)
-            setting = self.build_code_set_msg(code)
-            msg = self.build_code_unlock_msg(
-                CODE_UNLOCK, member_id=7, code=code, source=CODE_SRC_UNKNOWN
-            )
-            _LOGGER.info("%s locking with random code", self._config.config_id)
-            await self._device.async_set_properties(
-                {
-                    self._set_code_dp.id: setting,
-                    self._code_unlock_dp.id: msg,
-                }
-            )
         elif self._code_unlock_dp:
             code = kwargs.get("code")
             if not code:
@@ -252,6 +240,17 @@ class TuyaLocalLock(TuyaLocalEntity, LockEntity):
             await self._approve_intercom_dp.async_set_value(self._device, True)
         else:
             raise NotImplementedError()
+
+    async def _async_random_code_action(self, action):
+        """Set a random one time code, then use it to lock or unlock."""
+        code = "%08d" % randbelow(100000000)
+        setting = self.build_code_set_msg(code)
+        msg = self.build_code_unlock_msg(
+            action, member_id=7, code=code, source=CODE_SRC_UNKNOWN
+        )
+        await self._device.async_set_properties({self._set_code_dp.id: setting})
+        await asyncio.sleep(CODE_SET_DELAY)
+        await self._device.async_set_properties({self._code_unlock_dp.id: msg})
 
     async def async_open(self, **kwargs):
         """Open the door latch."""
@@ -277,7 +276,8 @@ class TuyaLocalLock(TuyaLocalEntity, LockEntity):
             raise ValueError("Code must be 8 ASCII characters")
         validity = int(time())
         msg = bytearray()
-        msg += (7).to_bytes(3, "big")  # valid + member ID
+        msg.append(0x01)  # valid
+        msg += (7).to_bytes(2, "big")  # member ID
         # start and end times. 5 minute allowance each way for clock drift
         msg += (validity - 300).to_bytes(4, "big")
         msg += (validity + 300).to_bytes(4, "big")
