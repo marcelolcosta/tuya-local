@@ -1,0 +1,267 @@
+name: Keypad lock
+products:
+  - id: 7a4xvbtt
+    model: V1
+entities:
+  - entity: lock
+    dps:
+      - id: 12
+        type: integer
+        name: unlock_fingerprint
+        optional: true
+        persist: false
+        range:
+          min: 0
+          max: 999
+      - id: 13
+        type: integer
+        name: unlock_password
+        optional: true
+        persist: false
+        range:
+          min: 0
+          max: 999
+      - id: 14
+        type: integer
+        name: unlock_dynamic_pwd
+        optional: true
+        persist: false
+        range:
+          min: 0
+          max: 999
+      - id: 15
+        type: integer
+        name: unlock_card
+        optional: true
+        persist: false
+        range:
+          min: 0
+          max: 999
+      - id: 19
+        type: integer
+        name: unlock_ble
+        optional: true
+        persist: false
+        range:
+          min: 0
+          max: 999
+      # manual_lock: only performs the lock operation, writing false does
+      # not unlock, so unlocking uses the remote code dps below.
+      - id: 46
+        type: boolean
+        name: lock
+        optional: true
+      - id: 47
+        type: boolean
+        name: lock_state
+        mapping:
+          - dps_val: true
+            value: false
+          - dps_val: false
+            value: true
+      - id: 55
+        type: integer
+        name: unlock_temp_pwd
+        optional: true
+        persist: false
+        range:
+          min: 0
+          max: 999
+      # remote_no_pd_setkey
+      - id: 60
+        type: base64
+        name: set_unlock_code
+        optional: true
+        persist: false
+        sensitive: true
+      # remote_no_dp_key
+      - id: 61
+        type: base64
+        name: code_unlock
+        optional: true
+        persist: false
+        sensitive: true
+      - id: 62
+        type: integer
+        name: unlock_app
+        optional: true
+        persist: false
+        range:
+          min: 0
+          max: 999
+      - id: 67
+        type: string
+        name: unlock_offline_pwd
+        optional: true
+        persist: false
+        sensitive: true
+  - entity: event
+    name: Alert
+    dps:
+      - id: 21
+        type: string
+        name: event
+        optional: true
+        mapping:
+          - dps_val: wrong_finger
+            value: wrong_finger
+          - dps_val: wrong_password
+            value: wrong_password
+          - dps_val: wrong_card
+            value: wrong_card
+          - dps_val: wrong_face
+            value: wrong_face
+          - dps_val: tongue_bad
+            value: tongue_bad
+          - dps_val: too_hot
+            value: too_hot
+          - dps_val: unclosed_time
+            value: unclosed_time
+          - dps_val: tongue_not_out
+            value: tongue_not_out
+          - dps_val: pry
+            value: pry
+          - dps_val: key_in
+            value: key_in
+          - dps_val: low_battery
+            value: low_battery
+          - dps_val: power_off
+            value: power_off
+          - dps_val: shock
+            value: shock
+          - dps_val: defense
+            value: defense
+  - entity: sensor
+    class: battery
+    dps:
+      - id: 8
+        type: integer
+        name: sensor
+        unit: "%"
+  - entity: switch
+    name: Automatic lock
+    category: config
+    icon: "mdi:lock-reset"
+    dps:
+      - id: 33
+        type: boolean
+        name: switch
+  - entity: number
+    name: Automatic lock delay
+    icon: "mdi:lock-clock"
+    category: config
+    dps:
+      - id: 36
+        type: integer
+        name: value
+        optional: true
+        unit: s
+        range:
+          min: 1
+          max: 1800
+  - entity: text
+    name: New credential
+    category: config
+    icon: "mdi:card-plus"
+    hidden: true
+    dps:
+      - id: 1
+        type: base64
+        optional: true
+        sensitive: true
+        name: value
+  - entity: text
+    name: Delete credential
+    category: config
+    icon: "mdi:card-minus"
+    hidden: true
+    dps:
+      - id: 2
+        type: base64
+        optional: true
+        sensitive: true
+        name: value
+  - entity: text
+    name: Modify credential
+    category: config
+    icon: "mdi:pencil-lock"
+    hidden: true
+    dps:
+      - id: 3
+        type: base64
+        optional: true
+        sensitive: true
+        name: value
+  - entity: text
+    name: New temp password
+    category: config
+    icon: "mdi:lock-open-plus"
+    hidden: true
+    dps:
+      - id: 51
+        type: base64
+        optional: true
+        sensitive: true
+        name: value
+  - entity: text
+    name: Delete temp password
+    category: config
+    icon: "mdi:lock-open-minus"
+    hidden: true
+    dps:
+      - id: 52
+        type: base64
+        optional: true
+        sensitive: true
+        name: value
+  - entity: text
+    name: Modify temp password
+    category: config
+    icon: "mdi:pencil-lock"
+    hidden: true
+    dps:
+      - id: 53
+        type: base64
+        optional: true
+        sensitive: true
+        name: value
+  - entity: text
+    name: Sync credentials
+    category: config
+    icon: "mdi:lock-reset"
+    hidden: true
+    dps:
+      - id: 54
+        type: base64
+        optional: true
+        sensitive: true
+        name: value
+  - entity: text
+    name: Offline password timestamp
+    category: config
+    icon: "mdi:clock-digital"
+    hidden: true
+    dps:
+      - id: 64
+        type: string
+        optional: true
+        name: value
+  - entity: sensor
+    name: Used offline password
+    category: diagnostic
+    hidden: true
+    dps:
+      - id: 65
+        type: base64
+        optional: true
+        name: sensor
+  - entity: sensor
+    name: Cleared offline passwords
+    category: diagnostic
+    hidden: true
+    dps:
+      - id: 66
+        type: base64
+        optional: true
+        sensitive: true
+        name: sensor
