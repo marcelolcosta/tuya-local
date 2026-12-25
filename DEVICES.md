@@ -1156,6 +1156,7 @@ of device.
 - Tesvor S6 vacuum cleaner with mop
 - TTEC Robi Pro vacuum cleaner
 - Ultenic T10 vacuum cleaner
+- XS-X6 vacuum cleaner
 - Zedar R600 vacuum cleaner
 
 ### Lawnmowers
@@ -1179,6 +1180,7 @@ recommendation, some of these locks are INSECURE, use at your own risk.
 - Sboard III mini Weigand access control interface
 - SmarDeer Lock33 smart lock
 - Tediton K7 smart lock
+- V1 keypad lock (through a Tuya gateway)
 - Wafu WF012 door lock
 
 ### Sirens
